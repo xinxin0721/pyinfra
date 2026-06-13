@@ -845,8 +845,14 @@ class TestSSHConnector(TestCase):
 
         assert status is False
 
-        fake_ssh_client().exec_command.assert_called_with(
+        fake_ssh_client().exec_command.assert_any_call(
             ("sh -c 'setfacl -m u:centos:r /tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'"),
+            get_pty=False,
+        )
+
+        # Ensure the temp file is cleaned up after setfacl failure
+        fake_ssh_client().exec_command.assert_any_call(
+            ("sh -c 'rm -f /tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'"),
             get_pty=False,
         )
 
@@ -867,7 +873,7 @@ class TestSSHConnector(TestCase):
         host.connect()
 
         stdout_mock = mock.MagicMock()
-        exit_codes = [0, 0, 1]
+        exit_codes = [0, 0, 1, 0]
         stdout_mock.channel.recv_exit_status.side_effect = lambda: exit_codes.pop(0)
         fake_ssh_client().exec_command.return_value = (
             mock.MagicMock(),
@@ -898,6 +904,12 @@ class TestSSHConnector(TestCase):
                 "/tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487 "
                 "not-another-file'\"'\"''"
             ),
+            get_pty=False,
+        )
+
+        # Ensure the temp file is cleaned up after copy failure
+        fake_ssh_client().exec_command.assert_any_call(
+            ("sh -c 'rm -f /tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'"),
             get_pty=False,
         )
 
