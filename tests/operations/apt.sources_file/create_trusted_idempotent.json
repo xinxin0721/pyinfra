@@ -1,0 +1,23 @@
+{
+    "kwargs": {
+        "filename": "internal",
+        "types": ["deb"],
+        "uris": ["https://apt.internal.example.com/debian"],
+        "suites": ["bookworm"],
+        "components": ["main"],
+        "trusted": true
+    },
+    "facts": {
+        "apt.AptSources": [
+            {
+                "type": "deb",
+                "url": "https://apt.internal.example.com/debian",
+                "distribution": "bookworm",
+                "components": ["main"],
+                "options": {"trusted": "yes"}
+            }
+        ]
+    },
+    "commands": [],
+    "noop_description": "apt sources file \"/etc/apt/sources.list.d/internal.sources\" is already configured"
+}

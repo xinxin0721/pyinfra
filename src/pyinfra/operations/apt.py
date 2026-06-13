@@ -251,6 +251,7 @@ def sources_file(
     components: list[str] | str | None = None,
     architectures: list[str] | str | None = None,
     signed_by: str | None = None,
+    trusted: bool | None = None,
     present: bool = True,
 ):
     """
@@ -267,6 +268,8 @@ def sources_file(
     + components: one or more components (e.g. ``["main", "contrib"]``)
     + architectures: restrict to specific architectures (e.g. ``"amd64"``)
     + signed_by: absolute path to the keyring file used for signature verification
+    + trusted: if ``True`` output ``Trusted: yes`` (skip signature verification);
+      if ``False`` output ``Trusted: no``; if omitted the field is not written
     + present: whether the sources file should exist
 
     **Example:**
@@ -328,6 +331,7 @@ def sources_file(
         components=components_list,
         architectures=architectures_list or None,
         signed_by=[signed_by] if signed_by else None,
+        trusted="yes" if trusted is True else "no" if trusted is False else None,
     )
     desired_repos = sources_entry.expand_to_repos()
 
@@ -348,6 +352,8 @@ def sources_file(
         lines.append("Architectures: {}".format(" ".join(architectures_list)))
     if signed_by:
         lines.append(f"Signed-By: {signed_by}")
+    if trusted is not None:
+        lines.append("Trusted: {}".format("yes" if trusted else "no"))
     content = "\n".join(lines) + "\n"
 
     yield from files.put._inner(
