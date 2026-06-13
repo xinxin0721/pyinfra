@@ -710,7 +710,7 @@ def sync(
             full_filename = os.path.join(dirpath, filename)
 
             # Should we exclude this file?
-            if exclude and any(fnmatch(full_filename, match) for match in exclude):
+            if exclude and any(fnmatch(filename, match) for match in exclude):
                 continue
 
             remote_full_filename = unix_path_join(
@@ -786,7 +786,7 @@ def sync(
         files_to_delete = remote_filenames - wanted_filenames
         for filename in files_to_delete:
             # Should we exclude this file?
-            if exclude and any(fnmatch(filename, match) for match in exclude):
+            if exclude and any(fnmatch(posixpath.basename(filename), match) for match in exclude):
                 continue
 
             yield from file._inner(path=filename, present=False)
@@ -795,7 +795,7 @@ def sync(
         links_to_delete = remote_links - wanted_links
         for linkname in links_to_delete:
             # Should we exclude this link?
-            if exclude and any(fnmatch(linkname, match) for match in exclude):
+            if exclude and any(fnmatch(posixpath.basename(linkname), match) for match in exclude):
                 continue
 
             yield from link._inner(path=linkname, present=False)

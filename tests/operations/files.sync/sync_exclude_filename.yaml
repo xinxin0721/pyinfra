@@ -1,0 +1,51 @@
+require_platform:
+  - Darwin
+  - Linux
+args:
+  - /appdir
+  - /srv/app
+kwargs:
+  exclude: "secret.txt"
+  delete: true
+local_files:
+  files: {}
+  dirs:
+    appdir:
+      files:
+        index.html: null
+        secret.txt: null
+      dirs:
+        subdir:
+          files:
+            config.yaml: null
+            secret.txt: null
+          dirs: {}
+facts:
+  files.File:
+    "path=/srv/app/index.html": null
+    "path=/srv/app/subdir/config.yaml": null
+    "path=/srv/app/old.txt": true
+    "path=/srv/app/secret.txt": true
+  files.Directory:
+    "path=/srv/app": null
+    "path=/srv/app/subdir": null
+    "path=/srv/app/index.html": null
+    "path=/srv/app/subdir/config.yaml": null
+  files.FindFiles:
+    "args=None, fname=None, iname=None, max_size=None, maxdepth=None, min_size=None, path=/srv/app, path_match=None, quote_path=True, regex=None, size=None":
+      - /srv/app/old.txt
+      - /srv/app/secret.txt
+  files.FindLinks:
+    "args=None, fname=None, iname=None, max_size=None, maxdepth=None, min_size=None, path=/srv/app, path_match=None, quote_path=True, regex=None, size=None": []
+  files.Link:
+    "path=/srv/app": false
+commands:
+  - "mkdir -p /srv/app"
+  - "chmod 755 /srv/app"
+  - "mkdir -p /srv/app/subdir"
+  - "chmod 755 /srv/app/subdir"
+  - ["upload", "/appdir/index.html", "/srv/app/index.html"]
+  - "chmod 644 /srv/app/index.html"
+  - ["upload", "/appdir/subdir/config.yaml", "/srv/app/subdir/config.yaml"]
+  - "chmod 644 /srv/app/subdir/config.yaml"
+  - "rm -f /srv/app/old.txt"
