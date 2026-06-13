@@ -198,9 +198,9 @@ def download(
                 wget_args.append(StringCommand(key, QuoteString(value)))
 
         if proxy:
-            curl_args.append(f"--proxy {proxy}")
-            wget_args.append("-e use_proxy=yes")
-            wget_args.append(f"-e http_proxy={proxy}")
+            curl_args.append(StringCommand("--proxy", QuoteString(proxy)))
+            wget_args.append(StringCommand("-e", QuoteString("use_proxy=yes")))
+            wget_args.append(StringCommand("-e", QuoteString(f"http_proxy={proxy}")))
 
         if insecure:
             curl_args.append("--insecure")
