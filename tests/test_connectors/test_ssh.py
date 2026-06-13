@@ -821,12 +821,13 @@ class TestSSHConnector(TestCase):
     @mock.patch("pyinfra.connectors.ssh.SFTPClient")
     def test_put_file_su_user_fail_acl(self, fake_sftp_client, fake_ssh_client):
         inventory = make_inventory(hosts=("anotherhost",))
-        state = State(inventory, Config())
+        state = State(inventory, Config(TEMP_DIR="/tmp"))
         host = inventory.get_host("anotherhost")
         host.connect()
 
         stdout_mock = mock.MagicMock()
-        stdout_mock.channel.recv_exit_status.return_value = 1
+        exit_codes = [1, 0]
+        stdout_mock.channel.recv_exit_status.side_effect = lambda: exit_codes.pop(0)
         fake_ssh_client().exec_command.return_value = (
             mock.MagicMock(),
             stdout_mock,
@@ -845,29 +846,34 @@ class TestSSHConnector(TestCase):
 
         assert status is False
 
-        fake_ssh_client().exec_command.assert_called_with(
-            ("sh -c 'setfacl -m u:centos:r /tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'"),
-            get_pty=False,
+        fake_ssh_client().exec_command.assert_has_calls(
+            [
+                mock.call(
+                    (
+                        "sh -c 'setfacl -m u:centos:r "
+                        "/tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'"
+                    ),
+                    get_pty=False,
+                ),
+                mock.call(
+                    "sh -c 'rm -f /tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'",
+                    get_pty=False,
+                ),
+            ],
         )
-
-        # Disabled due to unexplained flakiness: https://github.com/pyinfra-dev/pyinfra/issues/1387
-        # fake_sftp_client.from_transport().putfo.assert_called_with(
-        #     fake_open(),
-        #     "/tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487",
-        # )
 
     @mock.patch("pyinfra.connectors.ssh.SSHClient")
     @mock.patch("pyinfra.connectors.ssh.SFTPClient")
     def test_put_file_su_user_fail_copy(self, fake_sftp_client, fake_ssh_client):
         inventory = make_inventory(hosts=("anotherhost",))
-        state = State(inventory, Config())
+        state = State(inventory, Config(TEMP_DIR="/tmp"))
 
         host = inventory.get_host("anotherhost")
         assert isinstance(host, Host)
         host.connect()
 
         stdout_mock = mock.MagicMock()
-        exit_codes = [0, 0, 1]
+        exit_codes = [0, 1, 0]
         stdout_mock.channel.recv_exit_status.side_effect = lambda: exit_codes.pop(0)
         fake_ssh_client().exec_command.return_value = (
             mock.MagicMock(),
@@ -887,25 +893,29 @@ class TestSSHConnector(TestCase):
 
         assert status is False
 
-        fake_ssh_client().exec_command.assert_any_call(
-            ("sh -c 'setfacl -m u:centos:r /tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'"),
-            get_pty=False,
+        fake_ssh_client().exec_command.assert_has_calls(
+            [
+                mock.call(
+                    (
+                        "sh -c 'setfacl -m u:centos:r "
+                        "/tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'"
+                    ),
+                    get_pty=False,
+                ),
+                mock.call(
+                    (
+                        "su centos -c 'sh -c '\"'\"'cp "
+                        "/tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487 "
+                        "not-another-file'\"'\"''"
+                    ),
+                    get_pty=False,
+                ),
+                mock.call(
+                    "sh -c 'rm -f /tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487'",
+                    get_pty=False,
+                ),
+            ],
         )
-
-        fake_ssh_client().exec_command.assert_any_call(
-            (
-                "su centos -c 'sh -c '\"'\"'cp "
-                "/tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487 "
-                "not-another-file'\"'\"''"
-            ),
-            get_pty=False,
-        )
-
-        # Disabled due to unexplained flakiness: https://github.com/pyinfra-dev/pyinfra/issues/1387
-        # fake_sftp_client.from_transport().putfo.assert_called_with(
-        #     fake_open(),
-        #     "/tmp/pyinfra-43db9984686317089fefcf2e38de527e4cb44487",
-        # )
 
     @mock.patch("pyinfra.connectors.ssh.SSHClient")
     @mock.patch("pyinfra.connectors.ssh.SFTPClient")

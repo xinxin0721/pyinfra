@@ -605,6 +605,12 @@ class SSHConnector(BaseConnector):
 
                 if status is False:
                     logger.error(f"Error on handover to sudo/su user: {output.stderr}")
+                    self.run_shell_command(
+                        StringCommand("rm", "-f", temp_file),
+                        print_output=print_output,
+                        print_input=print_input,
+                        **noauth_arguments,
+                    )
                     return False
 
             # Execute run_shell_command w/sudo, etc
@@ -619,6 +625,12 @@ class SSHConnector(BaseConnector):
 
             if status is False:
                 logger.error(f"File upload error: {output.stderr}")
+                self.run_shell_command(
+                    StringCommand("rm", "-f", temp_file),
+                    print_output=print_output,
+                    print_input=print_input,
+                    **noauth_arguments,
+                )
                 return False
 
             # Delete the temporary file now that we've successfully copied it
