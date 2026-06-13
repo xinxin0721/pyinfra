@@ -1,0 +1,20 @@
+kwargs:
+  filename: internal-mirror
+  uris:
+    - http://apt.internal.example.com/debian
+  suites:
+    - bookworm
+  components:
+    - main
+  trusted: false
+facts:
+  apt.AptSources:
+    - type: deb
+      url: http://apt.internal.example.com/debian
+      distribution: bookworm
+      components:
+        - main
+      options:
+        trusted: "no"
+commands: []
+noop_description: apt sources file "/etc/apt/sources.list.d/internal-mirror.sources" is already configured

@@ -251,6 +251,7 @@ def sources_file(
     components: list[str] | str | None = None,
     architectures: list[str] | str | None = None,
     signed_by: str | None = None,
+    trusted: bool | None = None,
     present: bool = True,
 ):
     """
@@ -267,6 +268,8 @@ def sources_file(
     + components: one or more components (e.g. ``["main", "contrib"]``)
     + architectures: restrict to specific architectures (e.g. ``"amd64"``)
     + signed_by: absolute path to the keyring file used for signature verification
+    + trusted: whether to trust the repository without signature verification
+      (``True`` → ``Trusted: yes``, ``False`` → ``Trusted: no``, omit to leave unset)
     + present: whether the sources file should exist
 
     **Example:**
@@ -320,6 +323,13 @@ def sources_file(
     if not uris_list or not suites_list:
         raise OperationError("apt.sources_file requires at least one URI and one suite")
 
+    # Convert trusted bool to the string expected by AptSourcesFile
+    trusted_str: str | None = None
+    if trusted is True:
+        trusted_str = "yes"
+    elif trusted is False:
+        trusted_str = "no"
+
     # Build the AptSourcesFile object so we can expand it to AptRepo for idempotency check
     sources_entry = AptSourcesFile(
         types=types_list,
@@ -328,6 +338,7 @@ def sources_file(
         components=components_list,
         architectures=architectures_list or None,
         signed_by=[signed_by] if signed_by else None,
+        trusted=trusted_str,
     )
     desired_repos = sources_entry.expand_to_repos()
 
@@ -348,6 +359,8 @@ def sources_file(
         lines.append("Architectures: {}".format(" ".join(architectures_list)))
     if signed_by:
         lines.append(f"Signed-By: {signed_by}")
+    if trusted_str is not None:
+        lines.append(f"Trusted: {trusted_str}")
     content = "\n".join(lines) + "\n"
 
     yield from files.put._inner(
