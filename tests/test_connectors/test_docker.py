@@ -218,6 +218,54 @@ class TestContainerConnector(TestCase):
         assert len(state.active_hosts) == 0
         host.disconnect()
 
+    def test_docker_run_args_string(self):
+        """Test docker_run_args as a single string"""
+        inventory = make_inventory(
+            hosts=(
+                (
+                    f"@{self.connector_name}/not-an-image",
+                    {"docker_run_args": "--network host"},
+                ),
+            ),
+        )
+        state = State(inventory, Config())
+        host = inventory.get_host(f"@{self.connector_name}/not-an-image")
+        host.connect(reason=True)
+        assert len(state.active_hosts) == 0
+        host.disconnect()
+
+    def test_docker_run_args_list(self):
+        """Test docker_run_args as a list of strings"""
+        inventory = make_inventory(
+            hosts=(
+                (
+                    f"@{self.connector_name}/not-an-image",
+                    {"docker_run_args": ["--network", "host", "-e", "KEY=value"]},
+                ),
+            ),
+        )
+        state = State(inventory, Config())
+        host = inventory.get_host(f"@{self.connector_name}/not-an-image")
+        host.connect(reason=True)
+        assert len(state.active_hosts) == 0
+        host.disconnect()
+
+    def test_docker_run_args_with_spaces(self):
+        """Test docker_run_args with values containing spaces (should be quoted)"""
+        inventory = make_inventory(
+            hosts=(
+                (
+                    f"@{self.connector_name}/not-an-image",
+                    {"docker_run_args": ["-e", "MY_VAR=hello world"]},
+                ),
+            ),
+        )
+        state = State(inventory, Config())
+        host = inventory.get_host(f"@{self.connector_name}/not-an-image")
+        host.connect(reason=True)
+        assert len(state.active_hosts) == 0
+        host.disconnect()
+
 
 # Reuse the container testing code for docker and podman
 
@@ -230,6 +278,18 @@ def fake_docker_shell(command, splitlines=None):
         return ["containerid"]
 
     if command == "docker run -d --arch arm64 not-an-image tail -f /dev/null":
+        return ["containerid"]
+
+    # docker_run_args as single string
+    if command == "docker run -d --network host not-an-image tail -f /dev/null":
+        return ["containerid"]
+
+    # docker_run_args as list
+    if command == ("docker run -d --network host -e KEY=value not-an-image tail -f /dev/null"):
+        return ["containerid"]
+
+    # docker_run_args with spaces (should be quoted)
+    if command == ("docker run -d -e 'MY_VAR=hello world' not-an-image tail -f /dev/null"):
         return ["containerid"]
 
     if command == "docker commit containerid":
@@ -261,6 +321,18 @@ def fake_podman_shell(command, splitlines=None):
         return ["containerid"]
 
     if command == "podman run -d --arch arm64 not-an-image tail -f /dev/null":
+        return ["containerid"]
+
+    # docker_run_args as single string
+    if command == "podman run -d --network host not-an-image tail -f /dev/null":
+        return ["containerid"]
+
+    # docker_run_args as list
+    if command == ("podman run -d --network host -e KEY=value not-an-image tail -f /dev/null"):
+        return ["containerid"]
+
+    # docker_run_args with spaces (should be quoted)
+    if command == ("podman run -d -e 'MY_VAR=hello world' not-an-image tail -f /dev/null"):
         return ["containerid"]
 
     if command == "podman commit containerid":
