@@ -91,6 +91,8 @@ def download(
     insecure=False,
     proxy: str | None = None,
     limit_rate: str | None = None,
+    retries: int | None = None,
+    retry_delay: int | None = None,
     temp_dir: str | Path | None = None,
     extra_curl_args: dict[str, str] | None = None,
     extra_wget_args: dict[str, str] | None = None,
@@ -113,6 +115,8 @@ def download(
     + insecure: disable SSL verification for the HTTP request
     + proxy: simple HTTP proxy through which we can download files, form `http://<yourproxy>:<port>`
     + limit_rate: cap the download bandwidth, accepts the curl/wget format (e.g. ``1M``, ``500k``)
+    + retries: number of times to retry on failure (curl: ``--retry``, wget: ``--tries``)
+    + retry_delay: seconds to wait between retries (curl: ``--retry-delay``, wget: ``--waitretry``)
     + temp_dir: use this custom temporary directory during the download
     + extra_curl_args: optional dictionary with custom arguments for curl
     + extra_wget_args: optional dictionary with custom arguments for wget
@@ -209,6 +213,14 @@ def download(
         if limit_rate:
             curl_args.append(StringCommand("--limit-rate", QuoteString(limit_rate)))
             wget_args.append(StringCommand("--limit-rate", QuoteString(limit_rate)))
+
+        if retries is not None:
+            curl_args.append(f"--retry {retries}")
+            wget_args.append(f"--tries {retries}")
+
+        if retry_delay is not None:
+            curl_args.append(f"--retry-delay {retry_delay}")
+            wget_args.append(f"--waitretry {retry_delay}")
 
         if headers:
             for key, value in headers.items():
