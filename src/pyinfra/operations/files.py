@@ -709,8 +709,16 @@ def sync(
         for filename in filenames:
             full_filename = os.path.join(dirpath, filename)
 
-            # Should we exclude this file?
-            if exclude and any(fnmatch(full_filename, match) for match in exclude):
+            # Should we exclude this file? Match against the path relative to src
+            # (POSIX-style) so that patterns like "secret.txt" or "*.pyc" work
+            # regardless of the absolute local path.
+            rel_filename = (
+                "/".join(
+                    item for item in (remote_dirpath, filename) if item and item != os.path.curdir
+                )
+                or filename
+            )
+            if exclude and any(fnmatch(rel_filename, match) for match in exclude):
                 continue
 
             remote_full_filename = unix_path_join(
@@ -784,18 +792,29 @@ def sync(
 
         # Delete extra files
         files_to_delete = remote_filenames - wanted_filenames
-        for filename in files_to_delete:
-            # Should we exclude this file?
-            if exclude and any(fnmatch(filename, match) for match in exclude):
+        for filename in sorted(files_to_delete):
+            # Should we exclude this file? Match against the path relative to dest
+            # (POSIX-style) so that patterns like "secret.txt" or "*.pyc" work.
+            rel_filename = (
+                Path(os.path.normpath(filename))
+                .relative_to(Path(os.path.normpath(dest)))
+                .as_posix()
+            )
+            if exclude and any(fnmatch(rel_filename, match) for match in exclude):
                 continue
 
             yield from file._inner(path=filename, present=False)
 
         # Delete extra symlinks
         links_to_delete = remote_links - wanted_links
-        for linkname in links_to_delete:
-            # Should we exclude this link?
-            if exclude and any(fnmatch(linkname, match) for match in exclude):
+        for linkname in sorted(links_to_delete):
+            # Should we exclude this link? Match against the path relative to dest.
+            rel_linkname = (
+                Path(os.path.normpath(linkname))
+                .relative_to(Path(os.path.normpath(dest)))
+                .as_posix()
+            )
+            if exclude and any(fnmatch(rel_linkname, match) for match in exclude):
                 continue
 
             yield from link._inner(path=linkname, present=False)

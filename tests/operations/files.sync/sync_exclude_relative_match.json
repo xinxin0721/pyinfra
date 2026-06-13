@@ -1,0 +1,78 @@
+{
+    "require_platform": ["Darwin", "Linux"],
+    "args": ["/somedir", "/home/somedir"],
+    "kwargs": {
+        "delete": true,
+        "exclude": ["secret.txt", "*.pyc"]
+    },
+    "local_files": {
+        "files": {},
+        "dirs": {
+            "somedir": {
+                "files": {
+                    "somefile.txt": null,
+                    "secret.txt": null,
+                    "build.pyc": null
+                },
+                "dirs": {
+                    "sub": {
+                        "files": {
+                            "somefile.txt": null,
+                            "secret.txt": null,
+                            "cache.pyc": null
+                        },
+                        "dirs": {}
+                    }
+                }
+            }
+        }
+    },
+    "facts": {
+        "files.File": {
+            "path=/home/somedir/somefile.txt": null,
+            "path=/home/somedir/sub/somefile.txt": null,
+            "path=/home/somedir/sub/secret.txt": null,
+            "path=/home/somedir/deleteme.txt": true,
+            "path=/home/somedir/sub/extra.txt": true,
+            "path=/home/somedir/secret.txt": true
+        },
+        "files.Directory": {
+            "path=/home/somedir": null,
+            "path=/home/somedir/sub": null,
+            "path=/home/somedir/somefile.txt": null,
+            "path=/home/somedir/sub/somefile.txt": null,
+            "path=/home/somedir/sub/secret.txt": null,
+            "path=/home/somedir/deleteme.txt": null,
+            "path=/home/somedir/sub/extra.txt": null,
+            "path=/home/somedir/secret.txt": null
+        },
+        "files.FindFiles": {
+            "args=None, fname=None, iname=None, max_size=None, maxdepth=None, min_size=None, path=/home/somedir, path_match=None, quote_path=True, regex=None, size=None": [
+                "/home/somedir/deleteme.txt",
+                "/home/somedir/secret.txt",
+                "/home/somedir/sub/secret.txt",
+                "/home/somedir/sub/extra.txt"
+            ]
+        },
+        "files.FindLinks": {
+            "args=None, fname=None, iname=None, max_size=None, maxdepth=None, min_size=None, path=/home/somedir, path_match=None, quote_path=True, regex=None, size=None": []
+        },
+        "files.Link": {
+            "path=/home/somedir": false
+        }
+    },
+    "commands": [
+        "mkdir -p /home/somedir",
+        "chmod 755 /home/somedir",
+        "mkdir -p /home/somedir/sub",
+        "chmod 755 /home/somedir/sub",
+        ["upload", "/somedir/somefile.txt", "/home/somedir/somefile.txt"],
+        "chmod 644 /home/somedir/somefile.txt",
+        ["upload", "/somedir/sub/somefile.txt", "/home/somedir/sub/somefile.txt"],
+        "chmod 644 /home/somedir/sub/somefile.txt",
+        ["upload", "/somedir/sub/secret.txt", "/home/somedir/sub/secret.txt"],
+        "chmod 644 /home/somedir/sub/secret.txt",
+        "rm -f /home/somedir/deleteme.txt",
+        "rm -f /home/somedir/sub/extra.txt"
+    ]
+}
