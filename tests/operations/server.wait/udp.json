@@ -1,0 +1,10 @@
+{
+    "kwargs": {
+        "port": 53,
+        "protocol": "udp"
+    },
+    "commands": [
+        "while ! (netstat -an | grep -i udp | grep -e \"\\.53\" -e \":53\"); do\n            echo \"waiting for port 53...\"\n            sleep 1\n        done"
+    ],
+    "idempotent": false
+}

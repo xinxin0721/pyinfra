@@ -1,0 +1,11 @@
+{
+    "kwargs": {
+        "port": 80,
+        "protocol": "icmp"
+    },
+    "commands": [],
+    "exception": {
+        "name": "OperationError",
+        "message": "Invalid `protocol` value 'icmp', must be 'tcp' or 'udp'"
+    }
+}
