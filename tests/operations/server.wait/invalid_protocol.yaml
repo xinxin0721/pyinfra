@@ -1,0 +1,7 @@
+kwargs:
+  port: 53
+  protocol: invalid
+exception:
+  name: OperationError
+  message: "protocol must be tcp or udp, got: invalid"
+idempotent: false

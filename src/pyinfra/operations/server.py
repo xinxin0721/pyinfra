@@ -149,12 +149,13 @@ def reboot(delay=10, interval=1, reboot_timeout=300):
 
 
 @operation(is_idempotent=False)
-def wait(port: int):
+def wait(port: int, protocol: str = "tcp"):
     """
     Waits for a port to come active on the target machine. Requires netstat, checks every
     second.
 
     + port: port number to wait for
+    + protocol: protocol to wait for, ``tcp`` (default) or ``udp``
 
     **Example:**
 
@@ -166,8 +167,22 @@ def wait(port: int):
         )
     """
 
-    yield rf"""
+    protocol = protocol.lower()
+    if protocol not in ("tcp", "udp"):
+        raise OperationError(
+            "protocol must be tcp or udp, got: {0}".format(protocol),
+        )
+
+    if protocol == "tcp":
+        yield rf"""
         while ! (netstat -an | grep LISTEN | grep -e "\.{port}" -e ":{port}"); do
+            echo "waiting for port {port}..."
+            sleep 1
+        done
+    """
+    else:
+        yield rf"""
+        while ! (netstat -an | grep "^udp" | grep -e "\.{port}" -e ":{port}"); do
             echo "waiting for port {port}..."
             sleep 1
         done

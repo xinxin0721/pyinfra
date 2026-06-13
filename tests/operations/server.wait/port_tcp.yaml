@@ -1,0 +1,10 @@
+kwargs:
+  port: 53
+  protocol: tcp
+commands:
+  - |-
+    while ! (netstat -an | grep LISTEN | grep -e "\.53" -e ":53"); do
+                echo "waiting for port 53..."
+                sleep 1
+            done
+idempotent: false
