@@ -1,4 +1,5 @@
 import shlex
+from io import BytesIO
 from subprocess import PIPE
 from unittest import TestCase
 from unittest.mock import MagicMock, mock_open, patch
@@ -179,6 +180,22 @@ class TestContainerConnector(TestCase):
 
         with self.assertRaises(IOError):
             host.get_file("not-a-file", "not-another-file", print_output=True)
+
+    def test_get_file_error_does_not_write_target(self):
+        inventory = make_inventory(hosts=(f"@{self.connector_name}/not-an-image",))
+        State(inventory, Config())
+
+        host = inventory.get_host(f"@{self.connector_name}/not-an-image")
+        host.connect()
+
+        fake_process = MagicMock(returncode=1)
+        self.fake_popen_mock.return_value = fake_process
+
+        target_io = BytesIO()
+        with self.assertRaises(IOError):
+            host.get_file("not-a-file", target_io)
+
+        self.assertEqual(target_io.getvalue(), b"")
 
     def test_docker_platform(self):
         inventory = make_inventory(
