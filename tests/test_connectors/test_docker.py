@@ -1,3 +1,4 @@
+import io
 import shlex
 from subprocess import PIPE
 from unittest import TestCase
@@ -179,6 +180,24 @@ class TestContainerConnector(TestCase):
 
         with self.assertRaises(IOError):
             host.get_file("not-a-file", "not-another-file", print_output=True)
+
+    def test_get_file_error_does_not_write_to_target(self):
+        inventory = make_inventory(hosts=(f"@{self.connector_name}/not-an-image",))
+        State(inventory, Config())
+
+        host = inventory.get_host(f"@{self.connector_name}/not-an-image")
+        host.connect()
+
+        fake_process = MagicMock(returncode=1)
+        self.fake_popen_mock.return_value = fake_process
+
+        output_io = io.BytesIO()
+
+        with self.assertRaises(IOError):
+            host.get_file("not-a-file", output_io)
+
+        # Target IO must not have been written to when docker cp fails
+        assert output_io.getvalue() == b""
 
     def test_docker_platform(self):
         inventory = make_inventory(
