@@ -29,12 +29,16 @@ class ConnectorData(TypedDict):
     docker_identifier: str
     docker_platform: str
     docker_architecture: str
+    docker_run_args: str | list[str]
 
 
 connector_data_meta: dict[str, DataMeta] = {
     "docker_identifier": DataMeta("ID of container or image to start from"),
     "docker_platform": DataMeta("Platform to use for Docker image (e.g., linux/amd64)"),
     "docker_architecture": DataMeta("Architecture to use for Docker image (e.g., amd64, arm64)"),
+    "docker_run_args": DataMeta(
+        "Additional arguments to pass to docker run (string or list of strings)"
+    ),
 }
 
 
@@ -128,6 +132,13 @@ class DockerConnector(BaseConnector):
             docker_cmd_parts.extend(["--platform", shlex.quote(self.data["docker_platform"])])
         if self.data.get("docker_architecture"):
             docker_cmd_parts.extend(["--arch", shlex.quote(self.data["docker_architecture"])])
+
+        docker_run_args = self.data.get("docker_run_args")
+        if docker_run_args is not None:
+            if isinstance(docker_run_args, str):
+                docker_cmd_parts.extend(shlex.quote(arg) for arg in shlex.split(docker_run_args))
+            else:
+                docker_cmd_parts.extend(shlex.quote(arg) for arg in docker_run_args)
 
         docker_cmd_parts.extend(
             [
